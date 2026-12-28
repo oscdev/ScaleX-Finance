@@ -10,6 +10,20 @@ const setAdvisorEditClass = () => {
 };
 setAdvisorEditClass();
 
+// Strapi's dev-only guided tour puts a full-screen layer over the sidebar, and our
+// custom overlays (z-index 999) hide its popup, so it cannot be dismissed. Keep it off.
+// Strapi fills in any missing tour state itself (migrateTours).
+const disableGuidedTour = () => {
+    const key = 'STRAPI_GUIDED_TOUR';
+    try {
+        const saved = JSON.parse(localStorage.getItem(key) || 'null');
+        localStorage.setItem(key, JSON.stringify({ ...saved, enabled: false }));
+    } catch {
+        /* storage unavailable or invalid: leave Strapi's default */
+    }
+};
+disableGuidedTour();
+
 // ── Collection list page-size sync (footer ↔ Configure the view) ─────────────
 // Soft-fill missing URL pageSize from config; footer changes persist to config;
 // Configure View saves force the list URL. See pageSizeSync.ts.
