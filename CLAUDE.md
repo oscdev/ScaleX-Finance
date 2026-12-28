@@ -502,6 +502,7 @@ PII in `fields` is masked server-side (PAN/Aadhaar); `pdfPasswords` values are o
 ## Notes
 
 - Strapi admin panel requires advisor to have `advisorStatus: 'Approved'` before admin account is created
+- Strapi's dev-only guided tour is kept off (`STRAPI_GUIDED_TOUR.enabled = false` in localStorage, set by [`injectEarlyCSS.ts`](src/admin/bootstrap/injectEarlyCSS.ts) before React renders). Its full-screen layer (z-index 10) blocks the Content Manager sidebar, and custom overlays (z-index 999) hide its popup
 - The frontend and backend must be running simultaneously for full local development
 - Strapi v5 uses the newer `db.query()` API for direct database access (used in bootstrap logic)
 - Next.js `reactStrictMode` is intentionally disabled (`false`) — be aware when debugging React component lifecycle issues
