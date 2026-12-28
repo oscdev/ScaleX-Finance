@@ -1005,6 +1005,7 @@ export default {
             const blob = list
               .map((r) => `${r.code || ''} ${r.name || ''}`.toLowerCase())
               .join(' ');
+            if (blob.includes('super')) return 'Super Admin' as const;
             if (blob.includes('banker')) return 'Banker' as const;
             if (blob.includes('staff')) return 'Staff' as const;
             if (blob.includes('advisor')) return 'Advisor' as const;
@@ -1012,7 +1013,9 @@ export default {
           })();
 
           const auditRole =
-            roleLabel === 'Banker'
+            roleLabel === 'Super Admin'
+              ? 'admin'
+              : roleLabel === 'Banker'
               ? 'banker'
               : roleLabel === 'Advisor'
                 ? 'advisor'

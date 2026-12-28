@@ -2045,6 +2045,102 @@ export interface PluginI18NLocale extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface PluginMfaMfaSession extends Struct.CollectionTypeSchema {
+  collectionName: 'mfa_sessions';
+  info: {
+    displayName: 'MFA session';
+    pluralName: 'mfa-sessions';
+    singularName: 'mfa-session';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: false;
+    };
+    'content-type-builder': {
+      visible: false;
+    };
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    expiresAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::mfa.mfa-session'
+    > &
+      Schema.Attribute.Private;
+    method: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    tokenHash: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    userId: Schema.Attribute.Integer & Schema.Attribute.Required;
+    verifiedAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+  };
+}
+
+export interface PluginMfaMfaUser extends Struct.CollectionTypeSchema {
+  collectionName: 'mfa_users';
+  info: {
+    displayName: 'MFA user';
+    pluralName: 'mfa-users';
+    singularName: 'mfa-user';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: false;
+    };
+    'content-type-builder': {
+      visible: false;
+    };
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    emailCodeAttempts: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    emailCodeExpiresAt: Schema.Attribute.DateTime;
+    emailCodeHash: Schema.Attribute.String & Schema.Attribute.Private;
+    emailCodeSentAt: Schema.Attribute.DateTime;
+    emailEnabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    failedAttempts: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    lastVerifiedAt: Schema.Attribute.DateTime;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::mfa.mfa-user'
+    > &
+      Schema.Attribute.Private;
+    lockedUntil: Schema.Attribute.DateTime;
+    pendingTotpCreatedAt: Schema.Attribute.DateTime;
+    pendingTotpSecret: Schema.Attribute.Text & Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    recoveryCodes: Schema.Attribute.JSON & Schema.Attribute.Private;
+    recoveryCodesGeneratedAt: Schema.Attribute.DateTime;
+    totpConfirmedAt: Schema.Attribute.DateTime;
+    totpLastStep: Schema.Attribute.Integer;
+    totpSecret: Schema.Attribute.Text & Schema.Attribute.Private;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    userId: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    version: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+  };
+}
+
 export interface PluginReviewWorkflowsWorkflow
   extends Struct.CollectionTypeSchema {
   collectionName: 'strapi_workflows';
@@ -2442,6 +2538,8 @@ declare module '@strapi/strapi' {
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;
+      'plugin::mfa.mfa-session': PluginMfaMfaSession;
+      'plugin::mfa.mfa-user': PluginMfaMfaUser;
       'plugin::review-workflows.workflow': PluginReviewWorkflowsWorkflow;
       'plugin::review-workflows.workflow-stage': PluginReviewWorkflowsWorkflowStage;
       'plugin::upload.file': PluginUploadFile;
