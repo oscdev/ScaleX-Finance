@@ -193,10 +193,36 @@ export function getScriptPaths() {
   return { scriptDir, scriptPath };
 }
 
+/** Pull the JSON object from stdout when libraries print warnings before it (e.g. PyMuPDF fitz deprecation). */
+export function parsePythonStdoutJson(stdout: string): {
+  data: Record<string, unknown>;
+  strippedNoise: boolean;
+} {
+  const trimmed = stdout.trim();
+  try {
+    return { data: JSON.parse(trimmed) as Record<string, unknown>, strippedNoise: false };
+  } catch {
+    const start = trimmed.indexOf('{');
+    const end = trimmed.lastIndexOf('}');
+    if (start < 0 || end <= start) {
+      throw new Error('no JSON object found in Python stdout');
+    }
+    const slice = trimmed.slice(start, end + 1);
+    return {
+      data: JSON.parse(slice) as Record<string, unknown>,
+      strippedNoise: start > 0 || end + 1 < trimmed.length,
+    };
+  }
+}
+
 export async function runPython(
   leadId: number,
   leadName: string,
-  log: { info: (msg: string) => void; error: (msg: string) => void },
+  log: {
+    info: (msg: string) => void;
+    error: (msg: string) => void;
+    warn?: (msg: string) => void;
+  },
   strapi?: any,
   opts?: { loanApplicationId?: number; loanType?: string | null }
 ): Promise<Record<string, unknown>> {
@@ -265,7 +291,17 @@ export async function runPython(
         );
       }
       try {
-        resolve(JSON.parse(stdout.trim()));
+        const { data, strippedNoise } = parsePythonStdoutJson(stdout);
+        if (strippedNoise) {
+          const msg =
+            '[Python Bridge] Stripped non-JSON noise from Python stdout before parse';
+          if (typeof log.warn === 'function') {
+            log.warn(msg);
+          } else {
+            log.info(msg);
+          }
+        }
+        resolve(data);
       } catch (err: unknown) {
         log.error(`[Python Bridge] stdout: ${stdout}`);
         const message = err instanceof Error ? err.message : String(err);

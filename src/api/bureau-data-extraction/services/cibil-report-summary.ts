@@ -69,6 +69,9 @@ export default factories.createCoreService(UID, ({ strapi }) => ({
     sourcePdfMtimeMs,
     sourcePdfRelPath,
   }: SaveParams) {
+     if (!cibilData || Object.keys(cibilData).length === 0) {
+      throw new Error(`CIBIL extraction returned empty data for lead ${leadId}`);
+    }
     const existing = await strapi.db.query(UID).findOne({ where: { leadId } });
 
     let cibilPayload = cibilData;
@@ -93,15 +96,30 @@ export default factories.createCoreService(UID, ({ strapi }) => ({
     if (loanApplicationId != null) {
       data.loanApplicationId = loanApplicationId;
     }
+    strapi.log.info(
+      `[CIBIL] Saving to PostgreSQL: leadId=${leadId}, dataSource=${dataSource}, fields=${Object.keys(cibilData).length}`
+    );
 
-    if (existing) {
-      return strapi.db.query(UID).update({
-        where: { id: existing.id },
-        data,
-      });
-    }
+   let savedRecord;
 
-    return strapi.db.query(UID).create({ data });
+if (existing) {
+  savedRecord = await strapi.db.query(UID).update({
+    where: { id: existing.id },
+    data,
+  });
+} else {
+  savedRecord = await strapi.db.query(UID).create({ data });
+}
+
+if (!savedRecord) {
+  throw new Error(`CIBIL summary not saved for lead ${leadId}`);
+}
+
+strapi.log.info(
+  `[CIBIL] Database save verified for lead ${leadId}`
+);
+
+return savedRecord;
   },
 
   async runExtraction({
