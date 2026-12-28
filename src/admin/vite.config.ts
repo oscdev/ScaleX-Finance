@@ -1,8 +1,42 @@
 import { mergeConfig, type UserConfig } from 'vite';
+import { readFile } from 'node:fs/promises';
+
+// Strapi 5.36.1 hard-codes the 401 redirect to /admin/auth/login; point it at ADMIN_PATH instead.
+const STRAPI_STORE_CONFIGURE_RE = /@strapi[\\/]admin[\\/].*[\\/]core[\\/]store[\\/]configure\.m?js$/;
+const HARDCODED_LOGIN = "window.location.href = '/admin/auth/login';";
+const ADMIN_PATH_LOGIN =
+    "window.location.href = `${String(process.env.ADMIN_PATH || '/admin').replace(/\\/+$/, '')}/auth/login`;";
+const rewriteAdminLogin = (code: string) => code.split(HARDCODED_LOGIN).join(ADMIN_PATH_LOGIN);
 
 export default (config: UserConfig) => {
     // Important: always return the modified config
     return mergeConfig(config, {
+        plugins: [
+            {
+                name: 'scalex-admin-login-path',
+                enforce: 'pre',
+                transform(code: string, id: string) {
+                    if (!STRAPI_STORE_CONFIGURE_RE.test(id.split('?')[0])) return null;
+                    return { code: rewriteAdminLogin(code), map: null };
+                },
+            },
+        ],
+        // Dev pre-bundles @strapi/admin with esbuild, which skips Vite transform hooks.
+        optimizeDeps: {
+            esbuildOptions: {
+                plugins: [
+                    {
+                        name: 'scalex-admin-login-path',
+                        setup(build) {
+                            build.onLoad({ filter: STRAPI_STORE_CONFIGURE_RE }, async (args) => ({
+                                contents: rewriteAdminLogin(await readFile(args.path, 'utf8')),
+                                loader: 'js',
+                            }));
+                        },
+                    },
+                ],
+            },
+        },
         resolve: {
             alias: {
                 '@': '/src',

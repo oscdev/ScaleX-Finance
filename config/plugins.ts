@@ -25,6 +25,15 @@ const config = ({ env }: { env: any }) => ({
             },
         },
     },
+    // MFA (Two-Factor Authentication)
+    mfa: {
+        enabled: true,
+        config: {
+            encryptionKey: env('MFA_ENCRYPTION_KEY'),
+            issuer: 'ScaleX Finance',
+        },
+    },
+
 });
 
 export default config;

@@ -78,11 +78,21 @@ export const syncApprovedAdvisorToAdmin = async (
 
   const existingAdmin = await strapi.db.query('admin::user').findOne({
     where: { email: { $eqi: email } },
+    populate: { roles: { select: ['id'] } },
   });
 
   const { firstname, lastname } = splitName(advisor.fullName);
 
   if (existingAdmin) {
+    // Same email as a Super Admin / Staff / Banker: overwriting would replace their password and roles.
+    const hasNonAdvisorRole = (existingAdmin.roles || []).some(
+      (r: { id: number }) => r.id !== advisorRole.id
+    );
+    if (hasNonAdvisorRole) {
+      strapi.log?.warn?.(`[Advisor Sync] Skipped ${email}: admin user has a non-Advisor role`);
+      return { created: false, updated: false };
+    }
+
     await strapi.db.query('admin::user').update({
       where: { id: existingAdmin.id },
       data: {
